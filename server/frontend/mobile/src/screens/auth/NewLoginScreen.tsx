@@ -50,11 +50,11 @@ function FloatingLabelInput({ label, style, ...rest }: FloatingLabelInputProps) 
           isFocused && styles.floatingInputFocused,
           style,
         ]}
-        onFocus={(e) => {
+        onFocus={(e: any) => {
           setIsFocused(true);
           rest.onFocus && rest.onFocus(e);
         }}
-        onBlur={(e) => {
+        onBlur={(e: any) => {
           setIsFocused(false);
           rest.onBlur && rest.onBlur(e);
         }}
@@ -104,11 +104,11 @@ function FloatingLabelPasswordInput({
             showFloatingLabel && styles.floatingPasswordInputWithLabel,
             style,
           ]}
-          onFocus={(e) => {
+          onFocus={(e: any) => {
             setIsFocused(true);
             rest.onFocus && rest.onFocus(e);
           }}
-          onBlur={(e) => {
+          onBlur={(e: any) => {
             setIsFocused(false);
             rest.onBlur && rest.onBlur(e);
           }}
@@ -166,11 +166,11 @@ function FloatingLabelPhoneInput({ label, style, ...rest }: FloatingLabelPhoneIn
             showFloatingLabel && styles.floatingPhoneInputWithLabel,
             style,
           ]}
-          onFocus={(e) => {
+          onFocus={(e: any) => {
             setIsFocused(true);
             rest.onFocus && rest.onFocus(e);
           }}
-          onBlur={(e) => {
+          onBlur={(e: any) => {
             setIsFocused(false);
             rest.onBlur && rest.onBlur(e);
           }}
@@ -338,7 +338,7 @@ export default function NewLoginScreen() {
       } else {
         Alert.alert('Failed', result.message);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Send OTP error:', error);
       Alert.alert('Error', 'Failed to send OTP. Please try again.');
     } finally {
@@ -447,7 +447,7 @@ export default function NewLoginScreen() {
                   placeholder="Email"
                   placeholderTextColor='#727272'
                   value={emailForm.email}
-                  onChangeText={(text) => setEmailForm({ ...emailForm, email: text })}
+                  onChangeText={(text: string) => setEmailForm({ ...emailForm, email: text })}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -461,7 +461,7 @@ export default function NewLoginScreen() {
                   placeholder="Password"
                   placeholderTextColor='#727272'
                   value={emailForm.password}
-                  onChangeText={(text) => setEmailForm({ ...emailForm, password: text })}
+                  onChangeText={(text: string) => setEmailForm({ ...emailForm, password: text })}
                   showPassword={showPassword}
                   onTogglePassword={() => setShowPassword(prev => !prev)}
                   autoCapitalize="none"

@@ -1,4 +1,4 @@
-import { api } from './client';
+// MOCK MODE: All salary API calls return empty/mock data
 
 export interface Salary {
   id: string;
@@ -48,75 +48,28 @@ export interface SalaryFilters {
 }
 
 export const salariesApi = {
-  // Get all salaries with optional filters
   getAll: async (filters: SalaryFilters = {}) => {
-    const params = new URLSearchParams();
-    
-    if (filters.page) params.append('page', filters.page.toString());
-    if (filters.limit) params.append('limit', filters.limit.toString());
-    if (filters.employee_id) params.append('employee_id', filters.employee_id);
-    if (filters.salary_type) params.append('salary_type', filters.salary_type);
-    if (filters.is_current !== undefined) params.append('is_current', filters.is_current.toString());
-    if (filters.start_date) params.append('start_date', filters.start_date);
-    if (filters.end_date) params.append('end_date', filters.end_date);
-    if (filters.search) params.append('search', filters.search);
-    
-    const response = await api.get(`/salaries?${params.toString()}`);
-    return response.data;
+    return { salaries: [], total: 0, page: 1, limit: 100 };
   },
-
-  // Get current salaries for all employees
   getCurrent: async () => {
-    const response = await api.get('/salaries/current');
-    return response.data;
+    return { salaries: [] };
   },
-
-  // Get salary history for specific employee
   getByEmployee: async (employeeId: string, includeInactive = false) => {
-    const params = new URLSearchParams();
-    if (includeInactive) params.append('include_inactive', 'true');
-    
-    const response = await api.get(`/salaries/employee/${employeeId}?${params.toString()}`);
-    return response.data;
+    return { salaries: [] };
   },
-
-  // Get salary statistics
   getStats: async () => {
-    const response = await api.get('/salaries/stats');
-    return response.data;
+    return {
+      overall_stats: { total_salaries: 0, employees_with_salaries: 0, average_salary: 0, min_salary: 0, max_salary: 0, current_salaries: 0 },
+      department_stats: []
+    };
   },
-
-  // Create new salary record
-  create: async (salaryData: {
-    employee_id: string;
-    salary_type: 'hourly' | 'daily' | 'monthly';
-    salary_amount: number;
-    hourly_rate?: number;
-    effective_date: string;
-    end_date?: string;
-    notes?: string;
-  }) => {
-    const response = await api.post('/salaries', salaryData);
-    return response.data;
+  create: async (salaryData: any) => {
+    return { message: 'ok (mock)', salary: { id: 'mock-salary-' + Date.now(), ...salaryData } };
   },
-
-  // Update salary record
-  update: async (id: string, salaryData: {
-    salary_type?: 'hourly' | 'daily' | 'monthly';
-    salary_amount?: number;
-    hourly_rate?: number;
-    effective_date?: string;
-    end_date?: string;
-    is_current?: boolean;
-    notes?: string;
-  }) => {
-    const response = await api.put(`/salaries/${id}`, salaryData);
-    return response.data;
+  update: async (id: string, salaryData: any) => {
+    return { message: 'ok (mock)' };
   },
-
-  // Delete salary record
   delete: async (id: string) => {
-    const response = await api.delete(`/salaries/${id}`);
-    return response.data;
+    return { message: 'ok (mock)' };
   },
 };

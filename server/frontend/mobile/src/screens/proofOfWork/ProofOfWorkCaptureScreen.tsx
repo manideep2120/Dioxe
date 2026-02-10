@@ -57,60 +57,10 @@ export default function ProofOfWorkCaptureScreen() {
    */
   const getAddressFromCoordinates = async (latitude: number, longitude: number): Promise<string> => {
     try {
-      console.log(`📍 Getting address for: ${latitude}, ${longitude}`);
-      
-      // Using Nominatim (OpenStreetMap) - Free, no API key required
-      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`;
-      
-      const response = await fetch(url, {
-        headers: {
-          'User-Agent': 'ProjectManagerApp/1.0', // Required by Nominatim
-        },
-      });
-      const data = await response.json();
-
-      if (data && data.address) {
-        const addr = data.address;
-        const parts = [];
-        
-        // Building/House
-        if (addr.building || addr.house_number) {
-          parts.push(addr.building || addr.house_number);
-        }
-        
-        // Road/Street
-        if (addr.road) {
-          parts.push(addr.road);
-        }
-        
-        // Neighborhood/Suburb
-        if (addr.neighbourhood || addr.suburb) {
-          parts.push(addr.neighbourhood || addr.suburb);
-        }
-        
-        // City/Town/Village
-        if (addr.city || addr.town || addr.village) {
-          parts.push(addr.city || addr.town || addr.village);
-        }
-        
-        // State
-        if (addr.state) {
-          parts.push(addr.state);
-        }
-        
-        // Postal Code (Important!)
-        if (addr.postcode) {
-          parts.push(addr.postcode);
-        }
-        
-        const fullAddress = parts.filter(Boolean).join(', ');
-        console.log(`✅ Address found: ${fullAddress}`);
-        
-        return fullAddress || data.display_name || 'Address unavailable';
-      }
-      
-      console.warn('⚠️ No address data in response');
-      return 'Address unavailable';
+      console.log(`📍 [MOCK] Getting address for: ${latitude}, ${longitude}`);
+      // Mock address since we are in offline mode
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return '123 Mock Street, Innovation Park, Tech City, 500081';
     } catch (error) {
       console.error('❌ Error getting address:', error);
       return 'Address unavailable';

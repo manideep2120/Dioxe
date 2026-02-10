@@ -1,7 +1,7 @@
-import axios, { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+// import axios, { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-import { API_BASE_URL } from '../utils/config';
+// import { API_BASE_URL } from '../utils/config'; // DISABLED FOR MOCK MODE
 
 const TOKEN_KEY = 'auth_token';
 
@@ -47,7 +47,7 @@ export async function setStoredToken(token: string | null): Promise<void> {
       return;
     }
   }
-  
+
   // Native platforms use SecureStore
   try {
     if (token) {
@@ -68,7 +68,7 @@ export async function getStoredToken(): Promise<string | null> {
     }
     return null;
   }
-  
+
   // Native platforms use SecureStore
   try {
     return await SecureStore.getItemAsync(TOKEN_KEY);
@@ -78,97 +78,43 @@ export async function getStoredToken(): Promise<string | null> {
   }
 }
 
-export function createApiClient(): AxiosInstance {
-  const instance = axios.create({
-    baseURL: API_BASE_URL,
-    timeout: 30000,
-  });
+// ============================================================
+// MOCK MODE: No real Axios instance is created.
+// All calls to api.get(), api.post(), etc. return empty data.
+// This prevents any network requests to the backend.
+// ============================================================
 
-  instance.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
-    const token = await getStoredToken();
-    const fullUrl = `${config.baseURL}${config.url}`;
-    console.log('API Request:', config.method?.toUpperCase(), fullUrl);
-    console.log('Request data:', config.data);
-    console.log('Base URL:', config.baseURL);
-    console.log('Token:', !!token);
-    
-    // List of endpoints that don't require authentication
-    const publicEndpoints = [
-      '/auth/login',
-      '/auth/register',
-      '/api/organizations/register',
-      '/api/organizations/resolve',
-      '/api/organizations/join',
-      '/api/otp/send',
-      '/api/otp/verify',
-      '/api/otp/resend'
-    ];
-    
-    const isPublicEndpoint = publicEndpoints.some(endpoint => config.url?.includes(endpoint));
-    
-    // If no token and this is not a public endpoint, reject the request
-    if (!token && !isPublicEndpoint) {
-      console.log('No token available, rejecting API request for offline mode');
-      return Promise.reject(new Error('No authentication token available - offline mode'));
-    }
-    
-    if (token) {
-      config.headers = config.headers || {};
-      (config.headers as any)['Authorization'] = `Bearer ${token}`;
-    }
-    // Only set Content-Type for non-FormData requests
-    // Check if data exists and if it has FormData-like properties (for RN compatibility)
-    const isFormData = config.data && (
-      (typeof FormData !== 'undefined' && config.data instanceof FormData) ||
-      (config.data && config.data._parts !== undefined) // React Native FormData check
-    );
-    if (!isFormData) {
-      (config.headers as any)['Content-Type'] = 'application/json';
-    }
-    return config;
-  });
+const noopResponse = (data: any = {}) => Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config: {} });
 
-  instance.interceptors.response.use(
-    (response: AxiosResponse) => {
-      console.log('✅ API Response:', response.status, response.config.url);
-      console.log('Response data:', response.data);
-      return response;
-    },
-    async (error) => {
-      console.error('❌ API Error occurred');
-      console.error('Error message:', error.message);
-      console.error('Error code:', error.code);
-      console.error('Error status:', error.response?.status);
-      console.error('Error URL:', error.config?.url);
-      console.error('Full error:', error);
-      
-      if (error.response) {
-        // Server responded with error status
-        console.error('Response data:', error.response.data);
-        console.error('Response headers:', error.response.headers);
-      } else if (error.request) {
-        // Request was made but no response received
-        console.error('No response received. Request details:', error.request);
-        console.error('This usually means:');
-        console.error('1. Backend server is not running');
-        console.error('2. CORS is blocking the request');
-        console.error('3. Network connectivity issue');
-      } else {
-        // Error in request setup
-        console.error('Error setting up request:', error.message);
-      }
-      
-      // Handle 401 Unauthorized - clear token and redirect to login
-      if (error.response?.status === 401) {
-        console.log('401 Unauthorized - clearing stored token');
-        await setStoredToken(null);
-      }
-      
-      return Promise.reject(error);
-    }
-  );
+export const api: any = {
+  get: (_url: string, _config?: any) => {
+    console.log('[MOCK API] GET intercepted:', _url, '→ returning empty data');
+    return noopResponse({ data: [], total: 0, page: 1, limit: 100 });
+  },
+  post: (_url: string, _data?: any, _config?: any) => {
+    console.log('[MOCK API] POST intercepted:', _url, '→ returning empty data');
+    return noopResponse({ message: 'ok (mock)' });
+  },
+  put: (_url: string, _data?: any, _config?: any) => {
+    console.log('[MOCK API] PUT intercepted:', _url, '→ returning empty data');
+    return noopResponse({ message: 'ok (mock)' });
+  },
+  delete: (_url: string, _config?: any) => {
+    console.log('[MOCK API] DELETE intercepted:', _url, '→ returning empty data');
+    return noopResponse({ message: 'ok (mock)' });
+  },
+  patch: (_url: string, _data?: any, _config?: any) => {
+    console.log('[MOCK API] PATCH intercepted:', _url, '→ returning empty data');
+    return noopResponse({ message: 'ok (mock)' });
+  },
+  interceptors: {
+    request: { use: () => { }, eject: () => { } },
+    response: { use: () => { }, eject: () => { } },
+  },
+  defaults: { headers: { common: {} } },
+};
 
-  return instance;
+// Keep createApiClient for type-compat but it returns the mock
+export function createApiClient() {
+  return api;
 }
-
-export const api = createApiClient();

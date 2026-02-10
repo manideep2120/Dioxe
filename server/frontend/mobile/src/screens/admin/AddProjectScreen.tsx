@@ -307,25 +307,12 @@ export default function AddProjectScreen() {
     );
   };
 
-  // Geocode address to get coordinates using OpenStreetMap Nominatim
+  // Mock Geocode address to avoid external API calls
   const geocodeAddress = async (address: string): Promise<string | null> => {
     if (!address.trim()) return null;
     try {
-      const encodedAddress = encodeURIComponent(address.trim());
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`,
-        {
-          headers: {
-            'User-Agent': 'ProjectTimeManager/1.0',
-          },
-        }
-      );
-      const data = await response.json();
-      if (data && data.length > 0) {
-        const { lat, lon } = data[0];
-        return `${lat},${lon}`;
-      }
-      return null;
+      // Mock coordinates
+      return '17.3850,78.4867';
     } catch (error) {
       console.warn('Geocoding failed:', error);
       return null;

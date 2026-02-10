@@ -1,317 +1,213 @@
-import { api } from './client';
+import { MOCK_DATA } from '../data/mockData';
 
 // Types
 export type LoginPayload = { email: string; password: string };
 export type RegisterPayload = { email: string; password: string; firstName: string; lastName: string; organizationCode?: string; role?: string };
 export type PaginatedParams = { page?: number; limit?: number } & Record<string, any>;
 
+// Helper to simulate network delay
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 // Auth
 export async function login(payload: LoginPayload) {
-  const res = await api.post('/api/auth/login', payload);
-  return res.data as { message: string; user: any; token: string };
+  await delay(500);
+  const user = MOCK_DATA.users.find(u => u.email === payload.email);
+  if (user) {
+    return {
+      message: 'Login successful',
+      user: {
+        ...user,
+        firstName: user.firstName || user.name.split(' ')[0],
+        lastName: user.lastName || user.name.split(' ')[1] || ''
+      },
+      token: 'mock-jwt-token-123'
+    };
+  }
+  return {
+    message: 'Login successful (Mock Mode)',
+    user: { id: 'user1', email: payload.email, name: 'Mock User', role: 'admin', firstName: 'Mock', lastName: 'User' },
+    token: 'mock-jwt-token-fallback'
+  };
 }
 
 export async function register(payload: RegisterPayload) {
-  const res = await api.post('/api/auth/register', payload);
-  return res.data as { message: string; user: any; token: string };
+  await delay(800);
+  return {
+    message: 'Registration successful',
+    user: { id: 'new-user-' + Date.now(), ...payload },
+    token: 'mock-jwt-token-new'
+  };
 }
 
 export async function fetchProfile() {
-  const res = await api.get('/api/auth/profile');
-  return res.data as { user: any };
+  await delay(300);
+  const user = MOCK_DATA.users[0];
+  return {
+    user: {
+      ...user,
+      firstName: user.firstName || user.name.split(' ')[0],
+      lastName: user.lastName || user.name.split(' ')[1] || ''
+    }
+  };
 }
 
 export async function changePassword(payload: { currentPassword: string; newPassword: string }) {
-  const res = await api.put('/api/auth/change-password', payload);
-  return res.data as { message: string };
+  await delay(500);
+  return { message: 'Password changed successfully' };
 }
 
 // Projects
 export async function listProjects(params: PaginatedParams = {}) {
-  const res = await api.get('/api/projects', { params });
-  return res.data as { projects: any[]; pagination: any };
+  await delay(300);
+  const allProjects = MOCK_DATA.clients.flatMap(c => c.projects).map(p => ({
+    ...p,
+    client_name: MOCK_DATA.clients.find(c => c.projects.includes(p))?.name || 'Unknown Client',
+    progress: Math.floor(Math.random() * 100),
+    status: p.status || 'active'
+  }));
+  return { projects: allProjects, pagination: { total: allProjects.length, page: 1, limit: 100 } };
 }
 
 export async function getProject(id: string | number) {
-  const res = await api.get(`/api/projects/${id}`);
-  return res.data as { project: any };
+  await delay(300);
+  const project = MOCK_DATA.clients.flatMap(c => c.projects).find(p => p.id === id);
+  if (project) {
+    return { project: { ...project, client_name: 'Mock Client', status: 'active', progress: 75, due_date: project.startDate } };
+  }
+  return { project: { id, name: 'Mock Project Details', client_name: 'Mock Client', status: 'active', progress: 50 } };
 }
 
 export async function createProject(payload: any) {
-  const res = await api.post('/api/projects', payload);
-  return res.data;
+  await delay(600);
+  const { clientId, ...rest } = payload;
+  const newProject = {
+    id: 'project-' + Date.now(),
+    ...rest,
+    status: 'active',
+    progress: 0,
+    startDate: payload.startDate || new Date().toISOString()
+  };
+
+  // Update MOCK_DATA
+  if (clientId) {
+    const client = MOCK_DATA.clients.find(c => c.id === clientId);
+    if (client) {
+      if (!client.projects) client.projects = [];
+      client.projects.push(newProject);
+    }
+  }
+
+  return { message: 'Project created', project: newProject };
 }
 
-// Organizations (public onboarding)
-export async function registerOrganization(payload: { 
-  name: string; 
-  address: string; 
-  industry?: string;
-  city?: string;
-  state_province?: string;
-  country?: string;
-  zip_code?: string;
-  logo_url?: string;
-  licence_key: string; 
-  licence_number: string; 
-  max_employees: number; 
-  licence_type: string; 
-  admin_email: string; 
-  admin_phone: string; 
-  admin_password: string;
-}) {
-  const res = await api.post('/api/organizations/register', payload);
-  return res.data as { organization: { id: string; unique_id: string; name: string; join_code: string } };
+// Organizations
+export async function registerOrganization(payload: any) {
+  await delay(1000);
+  return {
+    organization: {
+      id: 'org-' + Date.now(),
+      unique_id: 'ORG-12345',
+      name: payload.name,
+      join_code: 'MOCK-CODE-123'
+    }
+  };
 }
 
 export async function resolveOrganizationByCode(code: string) {
-  const res = await api.get(`/api/organizations/resolve/${encodeURIComponent(code)}`);
-  return res.data as { organization: any };
+  await delay(500);
+  return { organization: { id: 'org-1', name: 'Mock Organization' } };
 }
 
-export async function joinOrganization(payload: { code: string; first_name: string; last_name?: string; email?: string; phone?: string; department?: string }) {
-  const res = await api.post('/api/organizations/join', payload);
-  return res.data as { success: boolean; employee: any; organization_id: string };
+export async function joinOrganization(payload: any) {
+  await delay(800);
+  return { success: true, employee: { id: 'emp-new', ...payload }, organization_id: 'org-1' };
 }
 
 export async function getMyOrganization() {
-  const res = await api.get('/api/organizations/my-organization');
-  return res.data as { organization: { id: string; name: string; join_code: string; unique_id: string } };
-}
-
-export async function updateProject(id: string | number, payload: any) {
-  const res = await api.put(`/api/projects/${id}`, payload);
-  return res.data;
-}
-
-export async function deleteProject(id: string | number) {
-  const res = await api.delete(`/api/projects/${id}`);
-  return res.data;
-}
-
-export async function getProjectStats(id: string | number) {
-  const res = await api.get(`/api/projects/${id}/stats`);
-  return res.data;
+  await delay(300);
+  return { organization: { id: 'org-1', name: 'Mock Tech Corp', join_code: 'MOCK-123', unique_id: 'ORG-001' } };
 }
 
 // Clients
 export async function listClients(params: PaginatedParams = {}) {
-  const res = await api.get('/api/clients', { params });
-  return res.data as { clients: any[]; pagination: any };
+  await delay(300);
+  return { clients: MOCK_DATA.clients, pagination: { total: MOCK_DATA.clients.length, page: 1, limit: 100 } };
 }
 
 export async function getClient(id: string | number) {
-  const res = await api.get(`/api/clients/${id}`);
-  return res.data as { client: any };
+  await delay(300);
+  const client = MOCK_DATA.clients.find(c => c.id === id) || MOCK_DATA.clients[0];
+  return { client };
 }
 
-export async function createClient(payload: any) {
-  const res = await api.post('/api/clients', payload);
-  return res.data;
-}
-
-export async function updateClient(id: string | number, payload: any) {
-  const res = await api.put(`/api/clients/${id}`, payload);
-  return res.data;
-}
-
-export async function deleteClient(id: string | number) {
-  const res = await api.delete(`/api/clients/${id}`);
-  return res.data;
-}
-
-export async function getClientProjects(id: string | number) {
-  const res = await api.get(`/api/clients/${id}/projects`);
-  return res.data as { projects: any[] };
-}
-
-// Time Entries
-export async function listTimeEntries(params: PaginatedParams = {}) {
-  const res = await api.get('/api/time-entries', { params });
-  return res.data as { timeEntries: any[]; pagination: any };
-}
-
-export async function getEmployeeRecentTimeEntries(employeeId: string, limit: number = 3) {
-  const res = await api.get('/api/time-entries', { 
-    params: { employeeId, limit, page: 1 } 
-  });
-  return res.data as { timeEntries: any[]; pagination: any };
-}
-
-export async function getTimeEntry(id: string | number) {
-  const res = await api.get(`/api/time-entries/${id}`);
-  return res.data as { timeEntry: any };
-}
-
-export async function startTimeEntry(payload: { projectId: number; employeeId: number; description?: string }) {
-  const res = await api.post('/api/time-entries/start', payload);
-  return res.data;
-}
-
-export async function stopTimeEntry(id: string | number, payload: { description?: string }) {
-  const res = await api.put(`/api/time-entries/${id}/stop`, payload);
-  return res.data;
-}
-
-export async function createTimeEntry(payload: { projectId: number; employeeId: number; startTime: string; endTime: string; description?: string }) {
-  const res = await api.post('/api/time-entries', payload);
-  return res.data;
-}
-
-export async function updateTimeEntry(id: string | number, payload: { startTime: string; endTime: string; description?: string }) {
-  const res = await api.put(`/api/time-entries/${id}`, payload);
-  return res.data;
-}
-
-export async function deleteTimeEntry(id: string | number) {
-  const res = await api.delete(`/api/time-entries/${id}`);
-  return res.data;
-}
-
-export async function listActiveTimeEntries() {
-  const res = await api.get('/api/time-entries/active');
-  return res.data as { activeTimeEntries: any[] };
-}
-
-// Tasks API
+// Tasks
 export async function listProjectTasks(projectId: string, page = 1, limit = 100) {
-  const res = await api.get(`/api/projects/${projectId}/tasks`, { params: { page, limit } });
-  return res.data as { tasks: any[]; total: number; page: number; limit: number };
-}
-
-export async function createProjectTask(projectId: string, payload: { title: string; status?: 'todo'|'in_progress'|'done'|'overdue'; assignedTo?: string; dueDate?: string }) {
-  const res = await api.post(`/api/projects/${projectId}/tasks`, payload);
-  return res.data as { task: any };
-}
-
-export async function getEmployeeTasks(employeeId: string, page = 1, limit = 100, status?: string) {
-  const params: any = { page, limit };
-  if (status) params.status = status;
-  const res = await api.get(`/api/tasks/employee/${employeeId}`, { params });
-  return res.data as { tasks: any[]; total: number; page: number; limit: number };
-}
-
-export async function updateTask(taskId: string, payload: { title?: string; status?: 'todo'|'in_progress'|'done'|'overdue'; assignedTo?: string; dueDate?: string }) {
-  const res = await api.patch(`/api/tasks/${taskId}`, payload);
-  return res.data as { task: any };
+  await delay(300);
+  const tasks = MOCK_DATA.tasks.filter(t => t.projectId === projectId);
+  return { tasks: tasks, total: tasks.length, page, limit };
 }
 
 // Employees
 export async function listEmployees(params: PaginatedParams = {}) {
-  const res = await api.get('/api/employees', { params });
-  return res.data as { employees: any[]; pagination: any };
-}
-
-export async function getEmployee(id: string | number) {
-  const res = await api.get(`/api/employees/${id}`);
-  return res.data as { employee: any };
-}
-
-export async function createEmployee(payload: any) {
-  const res = await api.post('/api/employees', payload);
-  return res.data;
-}
-
-export async function updateEmployee(id: string | number, payload: any) {
-  const res = await api.put(`/api/employees/${id}`, payload);
-  return res.data;
-}
-
-export async function deleteEmployee(id: string | number) {
-  const res = await api.delete(`/api/employees/${id}`);
-  return res.data;
-}
-
-export async function getEmployeeAnalytics(params: { employeeId: number; startDate?: string; endDate?: string }) {
-  const res = await api.get(`/api/employees/${params.employeeId}/analytics`, { params });
-  return res.data;
+  await delay(300);
+  return { employees: MOCK_DATA.users.filter(u => u.role === 'employee'), pagination: { total: MOCK_DATA.users.length, page: 1, limit: 100 } };
 }
 
 // Dashboard
 export async function getOverview() {
-  const res = await api.get('/api/dashboard/overview');
-  return res.data;
-}
-
-export async function getProjectAnalytics(params: { projectId: number; startDate?: string; endDate?: string }) {
-  const res = await api.get('/api/dashboard/projects/analytics', { params });
-  return res.data;
-}
-
-export async function getCostAnalysis(params: { startDate?: string; endDate?: string; groupBy?: 'project' | 'employee' | 'client' }) {
-  const res = await api.get('/api/dashboard/cost-analysis', { params });
-  return res.data;
-}
-
-// Project Team Members (old endpoint - derived from tasks)
-export async function getProjectTeamMembers(projectId: string) {
-  const res = await api.get(`/api/projects/${projectId}/team-members`);
-  return res.data as { teamMembers: Array<{ id: string; first_name: string; last_name: string; email: string; employee_id: string }> };
-}
-
-// Project Team (new endpoint - from project_team_memberships table)
-export async function getProjectTeam(projectId: string) {
-  const res = await api.get(`/api/projects/${projectId}/team`);
-  return res.data as { 
-    project: { id: string; name: string };
-    teamMembers: Array<{ 
-      id: string; 
-      employee_id: string;
-      first_name: string; 
-      last_name: string; 
-      email: string;
-      department: string;
-      role: string;
-      added_at: string;
-      membership_id: string;
-    }>;
-    teamSize: number;
+  await delay(400);
+  return {
+    activeProjects: 5,
+    totalEmployees: 12,
+    totalHours: 1250,
+    activeTasks: 24,
+    revenue: 50000
   };
 }
 
-// Add Project Team Member
-export async function addProjectTeamMember(projectId: string, employeeId: string, role = 'member') {
-  const res = await api.post(`/api/projects/${projectId}/team`, { employeeId, role });
-  return res.data;
+// Export missing functions to satisfy imports
+export async function updateProject(id: any, p: any) { return { message: 'ok' }; }
+export async function deleteProject(id: any) { return { message: 'ok' }; }
+export async function getProjectStats(id: any) { return { total_hours: 100 }; }
+export async function createClient(payload: any) {
+  await delay(600);
+  const newClient = {
+    id: 'client-' + Date.now(),
+    projects: [],
+    status: 'ACTIVE',
+    ...payload
+  };
+  MOCK_DATA.clients.push(newClient);
+  return { message: 'Client created successfully', client: newClient };
 }
-
-// Remove Project Team Member
-export async function removeProjectTeamMember(projectId: string, employeeId: string) {
-  const res = await api.delete(`/api/projects/${projectId}/team/${employeeId}`);
-  return res.data;
-}
-
-// Task Assignment
-export async function assignTask(taskId: string, assignedTo: string) {
-  const res = await api.patch(`/api/tasks/${taskId}/assign`, { assignedTo });
-  return res.data as { task: any; assignedTo: { id: string; first_name: string; last_name: string; name: string } };
-}
-
-// Permissions (Admin)
-export type PermissionMatrixRow = { 
-  id: string; 
-  name: string; 
-  description?: string; 
-  access: { admin: boolean; manager: boolean; employee: boolean } 
-};
-export async function getPermissionsMatrix() {
-  const res = await api.get('/api/permissions');
-  return res.data as { roles: Array<'admin'|'manager'|'employee'>; permissions: PermissionMatrixRow[] };
-}
-
-export async function updatePermissions(updates: Array<{ role: 'admin'|'manager'|'employee'; permissionId: string; hasAccess: boolean }>) {
-  const res = await api.post('/api/permissions/update', { updates });
-  return res.data as { message: string };
-}
-
-// Task Details
-export async function getTaskDetails(taskId: string) {
-  const res = await api.get(`/api/tasks/${taskId}`);
-  return res.data as { task: any };
-}
-
-// Time Entries for Task
-export async function getTaskTimeEntries(taskId: string) {
-  const res = await api.get('/api/time-entries', { params: { taskId, limit: 1000 } });
-  return res.data as { timeEntries: any[]; pagination: any };
-}
+export async function updateClient(id: any, p: any) { return { message: 'ok' }; }
+export async function deleteClient(id: any) { return { message: 'ok' }; }
+export async function getClientProjects(id: any) { return { projects: [] }; }
+export async function listTimeEntries(p: any) { return { timeEntries: [] }; }
+export async function getEmployeeRecentTimeEntries(id: any, l: any) { return { timeEntries: [] }; }
+export async function getTimeEntry(id: any) { return { timeEntry: {} }; }
+export async function startTimeEntry(p: any) { return { message: 'ok' }; }
+export async function stopTimeEntry(id: any, p: any) { return { message: 'ok' }; }
+export async function createTimeEntry(p: any) { return { message: 'ok' }; }
+export async function updateTimeEntry(id: any, p: any) { return { message: 'ok' }; }
+export async function deleteTimeEntry(id: any) { return { message: 'ok' }; }
+export async function listActiveTimeEntries() { return { activeTimeEntries: [] }; }
+export async function createProjectTask(id: any, p: any) { return { task: {} }; }
+export async function getEmployeeTasks(id: any, p: any, l: any, s: any) { return { tasks: [] }; }
+export async function updateTask(id: any, p: any) { return { task: {} }; }
+export async function getEmployee(id: any) { return { employee: {} }; }
+export async function createEmployee(p: any) { return { message: 'ok' }; }
+export async function updateEmployee(id: any, p: any) { return { message: 'ok' }; }
+export async function deleteEmployee(id: any) { return { message: 'ok' }; }
+export async function getEmployeeAnalytics(p: any) { return { totalHours: 100 }; }
+export async function getProjectAnalytics(p: any) { return { labels: [], data: [] }; }
+export async function getCostAnalysis(p: any) { return { totalCost: 0, breakdown: [] }; }
+export async function getProjectTeamMembers(id: any) { return { teamMembers: [] }; }
+export async function getProjectTeam(id: any) { return { teamMembers: [] }; }
+export async function addProjectTeamMember(id: any, e: any) { return { message: 'ok' }; }
+export async function removeProjectTeamMember(id: any, e: any) { return { message: 'ok' }; }
+export async function assignTask(id: any, a: any) { return { task: {} }; }
+export async function getPermissionsMatrix() { return { roles: [], permissions: [] }; }
+export async function updatePermissions(u: any) { return { message: 'ok' }; }
+export async function getTaskDetails(id: any) { return { task: {} }; }
+export async function getTaskTimeEntries(id: any) { return { timeEntries: [] }; }

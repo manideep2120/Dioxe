@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../../context/AuthContext';
 import Card from '../../components/shared/Card';
 import Button from '../../components/shared/Button';
-import { API_BASE_URL } from '../../utils/config';
+// import { API_BASE_URL } from '../../utils/config';
 
 interface UploadedFile {
   uri: string;
@@ -224,56 +224,21 @@ export default function TaskUploadScreen() {
     setUploadProgress(0);
     
     try {
-      const formData = new FormData();
-      formData.append('taskId', taskId);
-      formData.append('description', description.trim());
-      
-      // Append files to FormData
-      uploadedFiles.forEach((file, index) => {
-        formData.append('files', {
-          uri: file.uri,
-          name: file.name,
-          type: file.type,
-        } as any);
-      });
-
-      // Get token from AuthContext
-      const token = user?.token;
-      
-      if (!token) {
-        Alert.alert('Authentication Error', 'Please log in again to upload files.');
-        return;
-      }
-
       // Simulate progress for better UX
       const progressInterval = setInterval(() => {
         setUploadProgress(prev => Math.min(prev + 10, 90));
       }, 200);
 
-      const response = await fetch(`${API_BASE_URL}/api/task-uploads/upload`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formData,
-      });
+      // MOCK UPLOAD - No network call
+      await new Promise(resolve => setTimeout(resolve, 1500));
 
       clearInterval(progressInterval);
       setUploadProgress(100);
 
-      if (!response.ok) {
-        let errorMessage = 'Upload failed';
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-        } catch (parseError) {
-          // If response is not JSON, use status text
-          errorMessage = response.statusText || errorMessage;
-        }
-        throw new Error(errorMessage);
-      }
-
-      const result = await response.json();
+      const result = {
+        uploadId: 'mock-upload-' + Date.now(),
+        filesCount: uploadedFiles.length
+      };
 
       Alert.alert(
         'Success',
@@ -293,22 +258,7 @@ export default function TaskUploadScreen() {
       );
     } catch (error) {
       console.error('Error submitting task:', error);
-      let errorMessage = 'Unknown error occurred';
-      
-      if (error instanceof Error) {
-        errorMessage = error.message;
-      }
-      
-      // Handle specific error types
-      if (errorMessage.includes('Network Error') || errorMessage.includes('Failed to fetch')) {
-        errorMessage = 'Network connection failed. Please check your internet connection and try again.';
-      } else if (errorMessage.includes('File size too large')) {
-        errorMessage = 'One or more files are too large. Maximum size is 10MB per file.';
-      } else if (errorMessage.includes('Only images, PDFs, and office documents are allowed')) {
-        errorMessage = 'One or more files have an unsupported format. Please check file types and try again.';
-      }
-      
-      Alert.alert('Upload Failed', errorMessage);
+      Alert.alert('Upload Failed', 'Mock upload failed');
     } finally {
       setIsUploading(false);
       setUploadProgress(0);

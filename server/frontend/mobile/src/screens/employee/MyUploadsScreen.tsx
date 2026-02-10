@@ -39,21 +39,34 @@ export default function MyUploadsScreen() {
 
   const loadUploads = async () => {
     try {
-      // Create a proper JWT token for the current user
-      const token = user?.token || `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJmZjYxYzQ5Ny1hZTk5LTQ5MjAtODkwNS1mYjRlMzRmZmU4ZTMiLCJlbWFpbCI6ImFkbWluQGNvbXBhbnkuY29tIiwiaWF0IjoxNzU5OTkyNTA5LCJleHAiOjE3NjAwNzg5MDl9.SMsR6X9BHivpADWB4X9Xxwqe8wvOMkOX38NmXnd49tE`;
-
-      const response = await fetch('http://10.5.52.252:5000/api/task-uploads/my-uploads', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
+      // MOCK DATA - No network call
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      const mockUploads: TaskUpload[] = [
+        {
+          id: 'up-1',
+          task_id: 't1',
+          task_name: 'Authentication Module',
+          project_name: 'Phoenix Platform',
+          client_name: 'Tech Corp',
+          description: 'Implemented JWT auth flow with refresh tokens',
+          files: [{ name: 'auth_flow.png', size: 102400 }],
+          submitted_at: new Date(Date.now() - 86400000).toISOString(),
+          feedback: 'Great work on the refresh token logic!'
         },
-      });
+        {
+          id: 'up-2',
+          task_id: 't2',
+          task_name: 'Database Schema',
+          project_name: 'Phoenix Platform',
+          client_name: 'Tech Corp',
+          description: 'Updated schema for multi-tenancy support',
+          files: [{ name: 'schema_v2.sql', size: 4500 }],
+          submitted_at: new Date(Date.now() - 172800000).toISOString(),
+        }
+      ];
 
-      if (!response.ok) {
-        throw new Error('Failed to load uploads');
-      }
-
-      const data = await response.json();
-      setUploads(data.uploads || []);
+      setUploads(mockUploads);
     } catch (error) {
       console.error('Error loading uploads:', error);
       Alert.alert('Error', 'Failed to load uploads. Please try again.');
@@ -71,8 +84,6 @@ export default function MyUploadsScreen() {
     await loadUploads();
     setRefreshing(false);
   };
-
-  // status display removed per requirements
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {

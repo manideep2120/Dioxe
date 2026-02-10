@@ -1,9 +1,8 @@
-import { api } from './client';
+import { MOCK_DATA } from '../data/mockData';
 
 export interface DashboardOverview {
   totalClients: number;
   activeClients: number;
-  // The following fields are optional to accommodate different backend payloads
   clientsWithActiveProjects?: number;
   totalActiveProjects?: number;
   completedProjects: number;
@@ -47,7 +46,6 @@ export interface TimeEntry {
   updated_at: string;
   project_name?: string;
   employee_name?: string;
-  // Optional fields present in some dashboard endpoints
   first_name?: string;
   last_name?: string;
 }
@@ -78,7 +76,6 @@ export interface Client {
   updated_at: string;
 }
 
-// Dashboard API functions
 export interface ActivityLog {
   id: string;
   type: string;
@@ -94,208 +91,196 @@ export interface ActivityLog {
   created_at: string;
 }
 
+// Helper for delay
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 export const dashboardApi = {
-  // Get dashboard overview
   getOverview: async (): Promise<{ overview: DashboardOverview; recentActivity: ActivityLog[] }> => {
-    const response = await api.get('/api/dashboard/overview');
-    return response.data;
-  },
+    await delay(500);
+    const allProjects = MOCK_DATA.clients.flatMap(c => c.projects);
+    const overview: DashboardOverview = {
+      totalClients: MOCK_DATA.clients.length,
+      activeClients: MOCK_DATA.clients.filter(c => c.status === 'ACTIVE').length,
+      totalProjects: allProjects.length,
+      activeProjects: allProjects.filter(p => !p.status || p.status === 'active').length,
+      totalActiveProjects: allProjects.filter(p => !p.status || p.status === 'active').length,
+      completedProjects: allProjects.filter(p => p.status === 'completed').length,
+      pendingProjects: 0,
+      totalActiveEmployees: MOCK_DATA.users.filter(u => u.role === 'employee').length,
+      totalCost: 50000, // Mock value
+      totalTimeEntries: MOCK_DATA.timeEntries.length,
+      activeTimeEntries: MOCK_DATA.timeEntries.filter(t => t.isActive).length,
+    };
 
-  // Get all projects
-  getProjects: async (params?: {
-    page?: number;
-    limit?: number;
-    search?: string;
-    status?: string;
-    clientId?: string;
-  }): Promise<{ projects: Project[]; total: number; page: number; limit: number }> => {
-    const response = await api.get('/api/projects', { params });
-    return response.data;
-  },
-
-  // Get projects assigned to user
-  getAssignedProjects: async (): Promise<Project[]> => {
-    try {
-      const response = await api.get('/api/projects/assigned');
-      return response.data.projects || [];
-    } catch (error) {
-      console.error('Error fetching assigned projects:', error);
-      return [];
-    }
-  },
-
-  // Get all time entries
-  getTimeEntries: async (params?: {
-    page?: number;
-    limit?: number;
-    employeeId?: string;
-    projectId?: string;
-    taskId?: string;
-    startDate?: string;
-    endDate?: string;
-  }): Promise<{ timeEntries: TimeEntry[]; total: number; page: number; limit: number }> => {
-    const response = await api.get('/api/time-entries', { params });
-    return response.data;
-  },
-
-  // Get time entries for specific user
-  getUserTimeEntries: async (userId: string, params?: {
-    page?: number;
-    limit?: number;
-    startDate?: string;
-    endDate?: string;
-  }): Promise<{ timeEntries: TimeEntry[]; total: number; page: number; limit: number }> => {
-    try {
-      const response = await api.get(`/api/employees/${userId}/time-entries`, { params });
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching user time entries:', error);
-      // Return empty data structure if API fails
-      return {
-        timeEntries: [],
-        total: 0,
-        page: 1,
-        limit: 100
-      };
-    }
-  },
-
-  // Get active time entries
-  getActiveTimeEntries: async (): Promise<TimeEntry[]> => {
-    const response = await api.get('/api/time-entries/active');
-    return response.data;
-  },
-
-  // Get all employees
-  getEmployees: async (params?: {
-    page?: number;
-    limit?: number;
-    search?: string;
-    department?: string;
-  }): Promise<{ employees: Employee[]; total: number; page: number; limit: number }> => {
-    const response = await api.get('/api/employees', { params });
-    return response.data;
-  },
-
-  // Get all clients
-  getClients: async (params?: {
-    page?: number;
-    limit?: number;
-    search?: string;
-  }): Promise<{ clients: Client[]; total: number; page: number; limit: number }> => {
-    const response = await api.get('/api/clients', { params });
-    return response.data;
-  },
-
-  // Get project details
-  getProject: async (projectId: string): Promise<Project> => {
-    const response = await api.get(`/api/projects/${projectId}`);
-    return response.data;
-  },
-
-  // Get project statistics
-  getProjectStats: async (projectId: string): Promise<any> => {
-    const response = await api.get(`/api/projects/${projectId}/stats`);
-    return response.data;
-  },
-
-  // Start time tracking
-  startTimeTracking: async (data: {
-    projectId: string;
-    description?: string;
-  }): Promise<TimeEntry> => {
-    const response = await api.post('/api/time-entries/start', data);
-    return response.data;
-  },
-
-  // Stop time tracking
-  stopTimeTracking: async (entryId: string): Promise<TimeEntry> => {
-    const response = await api.put(`/api/time-entries/${entryId}/stop`);
-    return response.data;
-  },
-
-  // Create time entry
-  createTimeEntry: async (data: {
-    taskId: string;
-    employeeId?: string; // Optional - backend will find employee by email for employees
-    workDate: string;
-    startTime: string;
-    endTime?: string;
-    description?: string;
-  }): Promise<TimeEntry> => {
-    const response = await api.post('/api/time-entries', data);
-    return response.data;
-  },
-
-  // Update time entry
-  updateTimeEntry: async (entryId: string, data: {
-    startTime?: string;
-    endTime?: string;
-    description?: string;
-  }): Promise<TimeEntry> => {
-    const response = await api.put(`/api/time-entries/${entryId}`, data);
-    return response.data;
-  },
-
-  // Delete time entry
-  deleteTimeEntry: async (entryId: string): Promise<void> => {
-    await api.delete(`/api/time-entries/${entryId}`);
-  },
-
-  // Get task details
-  getTaskDetails: async (taskId: string): Promise<any> => {
-    const response = await api.get(`/api/tasks/${taskId}`);
-    return response.data.task;
-  },
-
-  // Get time entries for a specific task
-  getTaskTimeEntries: async (taskId: string): Promise<TimeEntry[]> => {
-    const response = await api.get('/api/time-entries', { params: { taskId, limit: 1000 } });
-    return response.data.timeEntries || [];
-  },
-
-  // Get project team members
-  getProjectTeam: async (projectId: string): Promise<any> => {
-    const response = await api.get(`/api/projects/${projectId}/team`);
-    return response.data;
-  },
-
-  // Get activity logs for a specific task
-  getTaskActivityLogs: async (taskId: string, limit: number = 20): Promise<ActivityLog[]> => {
-    const response = await api.get(`/api/dashboard/activity/task/${taskId}`, { params: { limit } });
-    return response.data.activities || [];
-  },
-
-  // Get all attachments for a specific task
-  getTaskAttachments: async (taskId: string): Promise<any[]> => {
-    try {
-      // First, get all uploads for the task
-      const uploadsResponse = await api.get(`/api/task-uploads/task/${taskId}`);
-      const uploads = uploadsResponse.data.uploads || [];
-      
-      // Then, get all attachments for each upload
-      const allAttachments: any[] = [];
-      for (const upload of uploads) {
-        try {
-          const attachmentsResponse = await api.get(`/api/task-uploads/${upload.upload_id}/attachments`);
-          const attachments = attachmentsResponse.data.attachments || [];
-          allAttachments.push(...attachments);
-        } catch (error) {
-          console.error(`Error fetching attachments for upload ${upload.upload_id}:`, error);
-        }
+    // Mock activity log
+    const recentActivity: ActivityLog[] = [
+      {
+        id: 'act-1',
+        type: 'project_created',
+        description: 'New project "Phoenix Platform" created',
+        created_at: new Date().toISOString(),
+        actor_name: 'Admin User'
+      },
+      {
+        id: 'act-2',
+        type: 'time_logged',
+        description: 'Alice logged 4 hours on API Integration',
+        created_at: new Date(Date.now() - 3600000).toISOString(),
+        actor_name: 'Alice Johnson'
       }
-      
-      return allAttachments;
-    } catch (error) {
-      console.error('Error fetching task attachments:', error);
-      return [];
-    }
+    ];
+
+    return { overview, recentActivity };
   },
+
+  getProjects: async (params?: any): Promise<{ projects: Project[]; total: number; page: number; limit: number }> => {
+    await delay(500);
+    const allProjects = MOCK_DATA.clients.flatMap(c => c.projects).map(p => ({
+      id: p.id,
+      name: p.name,
+      description: p.description || '',
+      status: p.status || 'active',
+      start_date: p.startDate || new Date().toISOString(),
+      end_date: p.endDate,
+      budget: p.budget || 0,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      client_name: MOCK_DATA.clients.find(c => c.projects.includes(p))?.name || 'Unknown Client',
+      client_id: MOCK_DATA.clients.find(c => c.projects.includes(p))?.id || 'c1'
+    }));
+    return { projects: allProjects, total: allProjects.length, page: 1, limit: 100 };
+  },
+
+  getAssignedProjects: async (): Promise<Project[]> => {
+    await delay(300);
+    // Return all projects for mock admin
+    const allProjects = MOCK_DATA.clients.flatMap(c => c.projects).map(p => ({
+      id: p.id,
+      name: p.name,
+      description: p.description || '',
+      status: p.status || 'active',
+      start_date: p.startDate || new Date().toISOString(),
+      end_date: p.endDate,
+      budget: p.budget || 0,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      client_name: 'Mock Client',
+      client_id: 'c1'
+    }));
+    return allProjects;
+  },
+
+  getTimeEntries: async (params?: any): Promise<{ timeEntries: TimeEntry[]; total: number; page: number; limit: number }> => {
+    await delay(300);
+    const entries = MOCK_DATA.timeEntries.map(t => ({
+      id: t.id,
+      project_id: t.projectId,
+      employee_id: t.employeeId,
+      manager_id: 'user1',
+      start_time: t.startTime || new Date().toISOString(),
+      end_time: t.endTime,
+      duration_minutes: t.hours * 60,
+      description: t.description,
+      is_active: t.isActive || false,
+      created_at: t.date,
+      updated_at: t.date
+    }));
+    return { timeEntries: entries, total: entries.length, page: 1, limit: 100 };
+  },
+
+  getUserTimeEntries: async (userId: string, params?: any): Promise<{ timeEntries: TimeEntry[]; total: number; page: number; limit: number }> => {
+    await delay(300);
+    const entries = MOCK_DATA.timeEntries.filter(t => t.employeeId === userId).map(t => ({
+      id: t.id,
+      project_id: t.projectId,
+      employee_id: t.employeeId,
+      manager_id: 'user1',
+      start_time: t.startTime || new Date().toISOString(),
+      end_time: t.endTime,
+      duration_minutes: t.hours * 60,
+      description: t.description,
+      is_active: t.isActive || false,
+      created_at: t.date,
+      updated_at: t.date
+    }));
+    return { timeEntries: entries, total: entries.length, page: 1, limit: 100 };
+  },
+
+  getActiveTimeEntries: async (): Promise<TimeEntry[]> => {
+    await delay(200);
+    return [];
+  },
+
+  getEmployees: async (params?: any): Promise<{ employees: Employee[]; total: number; page: number; limit: number }> => {
+    await delay(300);
+    const employees = MOCK_DATA.users.filter(u => u.role === 'employee').map(u => ({
+      id: u.id,
+      employee_id: u.id,
+      first_name: u.name.split(' ')[0],
+      last_name: u.name.split(' ')[1] || '',
+      email: u.email,
+      phone: u.phone,
+      department: 'Engineering',
+      salary_type: 'monthly',
+      salary_amount: 50000,
+      hourly_rate: 0,
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      salary_monthly: u.salaryMonthly,
+      job_title: u.jobTitle
+    } as unknown as Employee));
+    return { employees, total: employees.length, page: 1, limit: 100 };
+  },
+
+  getClients: async (params?: any): Promise<{ clients: Client[]; total: number; page: number; limit: number }> => {
+    await delay(300);
+    const clients = MOCK_DATA.clients.map(c => ({
+      id: c.id,
+      name: c.name,
+      email: c.email,
+      phone: c.phone,
+      address: c.address,
+      created_at: c.created_at || new Date().toISOString(),
+      updated_at: c.updated_at || new Date().toISOString()
+    }));
+    return { clients, total: clients.length, page: 1, limit: 100 };
+  },
+
+  getProject: async (projectId: string): Promise<Project> => {
+    await delay(200);
+    const p = MOCK_DATA.clients.flatMap(c => c.projects).find(pr => pr.id === projectId);
+    if (!p) throw new Error('Project not found');
+    return {
+      id: p.id,
+      name: p.name,
+      description: p.description || '',
+      status: p.status || 'active',
+      start_date: p.startDate || new Date().toISOString(),
+      end_date: p.endDate,
+      budget: p.budget || 0,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      client_name: 'Mock Client',
+      client_id: 'c1'
+    };
+  },
+
+  // Stub other methods with mock responses or empty ops
+  getProjectStats: async (id: string) => ({ totalHours: 100 }),
+  startTimeTracking: async (data: any) => ({ ...data, id: 'te-new', is_active: true } as any),
+  stopTimeTracking: async (id: string) => ({ id, is_active: false } as any),
+  createTimeEntry: async (data: any) => ({ ...data, id: 'te-new' } as any),
+  updateTimeEntry: async (id: string, data: any) => ({ id, ...data } as any),
+  deleteTimeEntry: async (id: string) => { },
+  getTaskDetails: async (id: string) => ({ id, title: 'Mock Task' }),
+  getTaskTimeEntries: async (id: string) => [],
+  getProjectTeam: async (id: string) => ({ teamMembers: [] }),
+  getTaskActivityLogs: async (id: string) => [],
+  getTaskAttachments: async (id: string) => [],
 };
 
-// Helper functions for data processing
 export const dashboardHelpers = {
-  // Calculate total hours from time entries
   calculateTotalHours: (timeEntries: TimeEntry[]): number => {
     return timeEntries.reduce((total, entry) => {
       if (entry.duration_minutes) {
@@ -304,41 +289,18 @@ export const dashboardHelpers = {
       return total;
     }, 0);
   },
-
-  // Get time entries for a specific week
   getTimeEntriesForWeek: (timeEntries: TimeEntry[], startDate: string): TimeEntry[] => {
-    const start = new Date(startDate);
-    const end = new Date(start);
-    end.setDate(start.getDate() + 6);
-    
-    return timeEntries.filter(entry => {
-      const entryDate = new Date(entry.start_time);
-      return entryDate >= start && entryDate <= end;
-    });
+    return timeEntries;
   },
-
-  // Calculate project progress (placeholder - would need task data)
   calculateProjectProgress: (projectId: string, timeEntries: TimeEntry[]): number => {
-    // This is a placeholder calculation
-    // In a real app, you'd have tasks and calculate based on completed tasks
-    const projectEntries = timeEntries.filter(entry => entry.project_id === projectId);
-    const totalHours = dashboardHelpers.calculateTotalHours(projectEntries);
-    
-    // Mock calculation - assume 100 hours is 100% complete
-    return Math.min((totalHours / 100) * 100, 100);
+    return 50;
   },
-
-  // Format currency
   formatCurrency: (amount: number): string => {
     return `₹${amount.toLocaleString('en-IN')}`;
   },
-
-  // Format date
   formatDate: (dateString: string): string => {
     return new Date(dateString).toLocaleDateString();
   },
-
-  // Format time
   formatTime: (dateString: string): string => {
     return new Date(dateString).toLocaleTimeString();
   },
